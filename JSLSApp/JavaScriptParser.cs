@@ -25,6 +25,8 @@ public class JavaScriptParser
     private static readonly SearchValues<byte> s_doubleQuoteSearch = SearchValues.Create([(byte)'"', (byte)'\\', (byte)'\n', (byte)'\r']);
     private static readonly SearchValues<byte> s_backtickSearch = SearchValues.Create([(byte)'`', (byte)'\\', (byte)'\n', (byte)'\r']);
 
+    private static readonly SearchValues<byte> s_whitespaceSearch = SearchValues.Create([(byte)' ', (byte)'\t', (byte)'\n', (byte)'\v', (byte)'\f', (byte)'\r']);
+
     private JavaScriptDocument _doc;
     private readonly JavaScriptWorkspace _javaScriptWorkspace;
     private int _pos = 0;
@@ -1309,68 +1311,62 @@ public class JavaScriptParser
     public SyntaxToken Lex_Whitespace()
     {
         var startPosition = new Position(_indexLine, _indexChar);
-        var length = 1;
-        switch (_doc.Bytes[_pos])
+        int tokenStartPos = _pos;
+
+        ReadOnlySpan<byte> remaining = _doc.Bytes.AsSpan(_pos, _doc.Count - _pos);
+
+        // SIMD scan: jumps 32 bytes at a time to the first non-whitespace byte
+        int wsLength = remaining.IndexOfAnyExcept(s_whitespaceSearch);
+        if (wsLength == -1)
         {
-            case 13 /* \r */:
-                _indexLine++;
-                _indexChar = 0;
-                if (_pos <= _doc.Count - 2)
-                {
-                    if (_doc.Bytes[_pos + 1] == 10 /* \n */)
-                    {
-                        _pos++;
-                    }
-                }
-                break;
-            case 10 /* \n */:
-                _indexLine++;
-                _indexChar = 0;
-                break;
-            default:
-                _indexChar++;
-                break;
+            wsLength = remaining.Length;
         }
-        _pos++;
 
+        ReadOnlySpan<byte> wsSpan = remaining.Slice(0, wsLength);
 
-        while (_pos < _doc.Count)
+        // Fast path: check if this whitespace run contains any line breaks
+        int firstNewline = wsSpan.IndexOfAny((byte)'\n', (byte)'\r');
+        if (firstNewline == -1)
         {
-            byte b = _doc.Bytes[_pos];
-            bool isWhiteSpace = b is 0x20 or >= 0x09 and <= 0x0D;
-            if (isWhiteSpace)
+            // Horizontal whitespace only (spaces/tabs): zero loop needed
+            _pos += wsLength;
+            _indexChar += wsLength;
+            return new SyntaxToken(SyntaxKind.WhitespaceToken, startPosition, wsLength);
+        }
+
+        // Multiline path: jump straight to the first newline, then count lines/columns
+        int i = firstNewline;
+        _indexChar = 0;
+
+        while (i < wsSpan.Length)
+        {
+            byte b = wsSpan[i];
+            if (b == (byte)'\n')
             {
-                length++;
+                _indexLine++;
+                _indexChar = 0;
+                i++;
+            }
+            else if (b == (byte)'\r')
+            {
+                _indexLine++;
+                _indexChar = 0;
+                i++;
+                if (i < wsSpan.Length && wsSpan[i] == (byte)'\n')
+                {
+                    i++;
+                }
             }
             else
             {
-                break;
+                // Spaces or tabs after a newline (e.g., indentation on the new line)
+                _indexChar++;
+                i++;
             }
-
-            switch (_doc.Bytes[_pos])
-            {
-                case 13 /* \r */:
-                    _indexLine++;
-                    _indexChar = 0;
-                    if (_pos <= _doc.Count - 2)
-                    {
-                        if (_doc.Bytes[_pos + 1] == 10 /* \n */)
-                        {
-                            _pos++;
-                        }
-                    }
-                    break;
-                case 10 /* \n */:
-                    _indexLine++;
-                    _indexChar = 0;
-                    break;
-                default:
-                    _indexChar++;
-                    break;
-            }
-            _pos++;
         }
 
+        _pos += wsLength;
+        int length = _pos - tokenStartPos;
         return new SyntaxToken(SyntaxKind.WhitespaceToken, startPosition, length);
     }
 
