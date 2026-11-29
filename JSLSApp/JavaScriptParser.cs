@@ -502,6 +502,8 @@ public class JavaScriptParser
         _ = ConsumePeekToken();
         // ----
 
+        var unmatchedOpenParenthesisCount = 1;
+
         while (true)
         {
             token = NextToken();
@@ -518,7 +520,15 @@ public class JavaScriptParser
                         ParseAssumedReference_PENDING(token);
                     }
                     break;
+                case SyntaxKind.OpenParenthesisToken:
+                    unmatchedOpenParenthesisCount++;
+                    break;
                 case SyntaxKind.CloseParenthesisToken:
+                    if (--unmatchedOpenParenthesisCount <= 0)
+                    {
+                        goto exitWhileLoop;
+                    }
+                    break;
                 case SyntaxKind.EndOfFileToken:
                     goto exitWhileLoop;
             }
