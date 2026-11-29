@@ -591,7 +591,6 @@ public class JavaScriptParser
 
         ParseFunctionArguments();
         ParseFunctionBody(functionDeclarationNode);
-
         CopyPendingDefinitionsToCurrentScope_CLEAR();
     }
 
@@ -690,6 +689,7 @@ public class JavaScriptParser
 
         ParseFunctionArguments();
         ParseFunctionBody(functionDeclarationNode);
+        CopyPendingDefinitionsToCurrentScope_CLEAR();
     }
 
     /// <summary>
