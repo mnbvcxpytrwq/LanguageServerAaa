@@ -27,6 +27,20 @@ public class JavaScriptParser
 
     private static readonly SearchValues<byte> s_whitespaceSearch = SearchValues.Create([(byte)' ', (byte)'\t', (byte)'\n', (byte)'\v', (byte)'\f', (byte)'\r']);
 
+    private static readonly byte[] s_isIdentifierChar = CreateIdentifierLookupTable();
+
+    private static byte[] CreateIdentifierLookupTable()
+    {
+        byte[] table = new byte[256];
+        for (int i = '0'; i <= '9'; i++) table[i] = 1;
+        for (int i = 'A'; i <= 'Z'; i++) table[i] = 1;
+        for (int i = 'a'; i <= 'z'; i++) table[i] = 1;
+        table['_'] = 1;
+        // Tip: Add table['$'] = 1; here if you ever want full JS '$' identifier support
+        return table;
+    }
+
+
     private JavaScriptDocument _doc;
     private readonly JavaScriptWorkspace _javaScriptWorkspace;
     private int _pos = 0;
@@ -962,30 +976,33 @@ public class JavaScriptParser
 
     /// <summary>
     /// TODO: Usage of reserved words with '@' prefix
+    /// 
+    /// Google AI (essentially 2 options):
+    /// ==================================
+    /// ...
+    /// SIMD + Hash loop
+    ///     (this is going to use SIMD to find the boundary of the identifier and then perform a more specialized loop that doesn't need bound checks to calculate the hash).
+    ///     (but, this is slower for short identifiers. Think of a minified js file).
+    /// ...
+    /// 256-byte Lookup Table (fused scan + hash)
+    /// ...
     /// </summary>
     public SyntaxToken Lex_IdentifierOrKeyword()
     {
-        var hash = 5381;
         var startPosition = new Position(_indexLine, _indexChar);
-        var length = 0;
+        int tokenStartPos = _pos;
+        int hash = 5381;
 
-        while (_pos < _doc.Count)
+        ReadOnlySpan<byte> bytes = _doc.Bytes.AsSpan(0, _doc.Count);
+        byte[] isIdentifierChar = s_isIdentifierChar;
+
+        while (_pos < bytes.Length)
         {
-            byte b = _doc.Bytes[_pos];
-
-            bool isValidIdentifierChar = b is >= (byte)'0' and <= (byte)'9'
-                                           or >= (byte)'A' and <= (byte)'Z'
-                                           or >= (byte)'a' and <= (byte)'z'
-                                           or (byte)'_';
-
-            if (isValidIdentifierChar)
+            byte b = bytes[_pos];
+            if (isIdentifierChar[b] != 0)
             {
-                length++;
-                // Standard DJB2 hash formula: hash * 33 + c
                 hash = ((hash << 5) + hash) + b;
-
                 _pos++;
-                _indexChar++;
             }
             else
             {
@@ -993,10 +1010,13 @@ public class JavaScriptParser
             }
         }
 
+        int length = _pos - tokenStartPos;
+        _indexChar += length;
+
+        ReadOnlySpan<byte> tokenSpan = bytes.Slice(tokenStartPos, length);
+
         var syntaxKind = SyntaxKind.IdentifierToken;
         var flagControlKeyword = false;
-
-        ReadOnlySpan<byte> tokenSpan = _doc.Bytes.AsSpan(_pos - length, length);
 
         switch (hash)
         {
@@ -1274,6 +1294,13 @@ public class JavaScriptParser
 
     /// <summary>
     /// TODO: alternative syntaxes for typing numbers; supports '123' and '123.456'
+    /// 
+    /// Google AI:
+    /// ==========
+    /// 2. Two Ways to Optimize Lex_Number()
+    /// Option A: Tighter Scalar Loop (Fastest for typical JS code)
+    /// ...
+    /// Option B: SIMD Version with SearchValues<byte>
     /// </summary>
     public SyntaxToken Lex_Number()
     {
