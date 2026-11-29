@@ -1278,35 +1278,30 @@ public class JavaScriptParser
     public SyntaxToken Lex_Number()
     {
         var startPosition = new Position(_indexLine, _indexChar);
-        var length = 1;
+        int tokenStartPos = _pos;
         _pos++;
-        _indexChar++;
 
-        while (_pos < _doc.Count)
+        ReadOnlySpan<byte> bytes = _doc.Bytes.AsSpan(0, _doc.Count);
+
+        while (_pos < bytes.Length)
         {
-            byte b = _doc.Bytes[_pos];
-            if (b >= '0' && b <= '9')
+            byte b = bytes[_pos];
+            // Unsigned subtraction trick checks '0'..'9' in a single comparison
+            if ((uint)(b - '0') <= 9 || b == (byte)'.')
             {
-                length++;
+                _pos++;
             }
             else
             {
-                if (_doc.Bytes[_pos] == '.')
-                {
-                    length++;
-                }
-                else
-                {
-                    break;
-                }
+                break;
             }
-
-            _pos++;
-            _indexChar++;
         }
 
+        int length = _pos - tokenStartPos;
+        _indexChar += length;
         return new SyntaxToken(SyntaxKind.NumberToken, startPosition, length);
     }
+
 
     public SyntaxToken Lex_Whitespace()
     {
