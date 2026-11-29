@@ -31,7 +31,7 @@ internal ref struct RecursiveSearch_FindNodesAdjacentToTheEdit_Args
 
         TargetIndexPosition = targetIndexPosition;
 
-        Chars = new ReadOnlySpan<byte>(javaScriptDocument.Chars, 0, javaScriptDocument.Count);
+        Chars = new ReadOnlySpan<byte>(javaScriptDocument.Bytes, 0, javaScriptDocument.Count);
     }
 
     internal ref SyntaxNodeWithPosition Before;

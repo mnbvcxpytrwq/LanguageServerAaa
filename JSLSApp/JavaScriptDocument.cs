@@ -7,7 +7,7 @@ public class JavaScriptDocument
     public JavaScriptDocument(string uriPath, byte[] chars, int capacity, int count, bool hadBomMark, byte lineEndingKind)
     {
         UriPath = uriPath;
-        Chars = chars;
+        Bytes = chars;
         Capacity = capacity;
         Count = count;
         // This is just a hack for now otherwise if statements and other not handled scopes would close the scope of the parent.
@@ -17,7 +17,7 @@ public class JavaScriptDocument
     }
 
     public string UriPath { get; }
-    public byte[] Chars { get; set; }
+    public byte[] Bytes { get; set; }
     public int Capacity { get; set; }
     public int Count { get; set; }
     public bool HasBeenParsedAtLeastOnce { get; set; }

@@ -22,7 +22,7 @@ public ref struct RecursiveSearch_Args
 
         TargetIndexPosition = targetIndexPosition;
 
-        Chars = new ReadOnlySpan<byte>(javaScriptDocument.Chars, 0, javaScriptDocument.Count);
+        Chars = new ReadOnlySpan<byte>(javaScriptDocument.Bytes, 0, javaScriptDocument.Count);
     }
 
     // Contains both IsScopeProvider==true nodes and IsScopeProvider==false nodes

@@ -665,7 +665,7 @@ public class JavaScriptTranspilerClass
         while (_pos < _doc.Count)
         {
             // TODO: various multicharacter tokens
-            switch (_doc.Chars[_pos])
+            switch (_doc.Bytes[_pos])
             {
                 case 97: // 'a'
                 case 98: // 'b'
@@ -740,11 +740,11 @@ public class JavaScriptTranspilerClass
                 case 47: // '/'
                     if (_pos <= _doc.Count - 2)
                     {
-                        if (_doc.Chars[_pos + 1] == 47 /* '/' */)
+                        if (_doc.Bytes[_pos + 1] == 47 /* '/' */)
                         {
                             return Lex_SingleLineComment();
                         }
-                        else if (_doc.Chars[_pos + 1] == 42 /* '*' */)
+                        else if (_doc.Bytes[_pos + 1] == 42 /* '*' */)
                         {
                             return Lex_MultiLineComment();
                         }
@@ -949,7 +949,7 @@ public class JavaScriptTranspilerClass
         var startPosition = new Position(_indexLine, _indexChar);
         
         // TODO: if you just let it enter the loop you'd get rid of this specific line of duplicated hash logic
-        charIntSum = ((charIntSum << 5) - charIntSum) + _doc.Chars[_pos];
+        charIntSum = ((charIntSum << 5) - charIntSum) + _doc.Bytes[_pos];
         //_outputFileState.Add(_doc.Chars[_pos]);
 
         var length = 1;
@@ -958,7 +958,7 @@ public class JavaScriptTranspilerClass
 
         while (_pos < _doc.Count)
         {
-            byte b = _doc.Chars[_pos];
+            byte b = _doc.Bytes[_pos];
             bool isValidIdentifierChar = b is >= (byte)'0' and <= (byte)'9'
                                            or >= (byte)'A' and <= (byte)'Z'
                                            or >= (byte)'a' and <= (byte)'z'
@@ -967,7 +967,7 @@ public class JavaScriptTranspilerClass
             {
                 length++;
                 // Standard DJB2 hash formula: hash * 33 + c
-                charIntSum = ((charIntSum << 5) - charIntSum) + _doc.Chars[_pos];
+                charIntSum = ((charIntSum << 5) - charIntSum) + _doc.Bytes[_pos];
 
                 //_outputFileState.Add(b);
 
@@ -997,11 +997,11 @@ public class JavaScriptTranspilerClass
         {
             case 94844771: // const
                 if (length == 5 &&
-                    _doc.Chars[_pos - 5] == 'c' &&
-                    _doc.Chars[_pos - 4] == 'o' &&
-                    _doc.Chars[_pos - 3] == 'n' &&
-                    _doc.Chars[_pos - 2] == 's' &&
-                    _doc.Chars[_pos - 1] == 't')
+                    _doc.Bytes[_pos - 5] == 'c' &&
+                    _doc.Bytes[_pos - 4] == 'o' &&
+                    _doc.Bytes[_pos - 3] == 'n' &&
+                    _doc.Bytes[_pos - 2] == 's' &&
+                    _doc.Bytes[_pos - 1] == 't')
                 {
                     syntaxKind = SyntaxKind.ConstKeywordToken;
                     break;
@@ -1009,9 +1009,9 @@ public class JavaScriptTranspilerClass
                 break;
             case 107035: // let
                 if (length == 3 &&
-                    _doc.Chars[_pos - 3] == 'l' &&
-                    _doc.Chars[_pos - 2] == 'e' &&
-                    _doc.Chars[_pos - 1] == 't')
+                    _doc.Bytes[_pos - 3] == 'l' &&
+                    _doc.Bytes[_pos - 2] == 'e' &&
+                    _doc.Bytes[_pos - 1] == 't')
                 {
                     syntaxKind = SyntaxKind.LetKeywordToken;
                     break;
@@ -1019,14 +1019,14 @@ public class JavaScriptTranspilerClass
                 break;
             case 1380938712: // function
                 if (length == 8 &&
-                    _doc.Chars[_pos - 8] == 'f' &&
-                    _doc.Chars[_pos - 7] == 'u' &&
-                    _doc.Chars[_pos - 6] == 'n' &&
-                    _doc.Chars[_pos - 5] == 'c' &&
-                    _doc.Chars[_pos - 4] == 't' &&
-                    _doc.Chars[_pos - 3] == 'i' &&
-                    _doc.Chars[_pos - 2] == 'o' &&
-                    _doc.Chars[_pos - 1] == 'n')
+                    _doc.Bytes[_pos - 8] == 'f' &&
+                    _doc.Bytes[_pos - 7] == 'u' &&
+                    _doc.Bytes[_pos - 6] == 'n' &&
+                    _doc.Bytes[_pos - 5] == 'c' &&
+                    _doc.Bytes[_pos - 4] == 't' &&
+                    _doc.Bytes[_pos - 3] == 'i' &&
+                    _doc.Bytes[_pos - 2] == 'o' &&
+                    _doc.Bytes[_pos - 1] == 'n')
                 {
                     syntaxKind = SyntaxKind.FunctionKeywordToken;
                     _functionDefinitionStartPositionList.Add(new FunctionDefinitionSyntax(startPosition));
@@ -1035,8 +1035,8 @@ public class JavaScriptTranspilerClass
                 break;
             case 3357: // if
                 if (length == 2 &&
-                    _doc.Chars[_pos - 2] == 'i' &&
-                    _doc.Chars[_pos - 1] == 'f')
+                    _doc.Bytes[_pos - 2] == 'i' &&
+                    _doc.Bytes[_pos - 1] == 'f')
                 {
                     syntaxKind = SyntaxKind.IfKeywordToken;
                     flagControlKeyword = true;
@@ -1045,9 +1045,9 @@ public class JavaScriptTranspilerClass
                 break;
             case 115131: // try
                 if (length == 3 &&
-                    _doc.Chars[_pos - 3] == 't' &&
-                    _doc.Chars[_pos - 2] == 'r' &&
-                    _doc.Chars[_pos - 1] == 'y')
+                    _doc.Bytes[_pos - 3] == 't' &&
+                    _doc.Bytes[_pos - 2] == 'r' &&
+                    _doc.Bytes[_pos - 1] == 'y')
                 {
                     syntaxKind = SyntaxKind.TryKeywordToken;
                     break;
@@ -1055,9 +1055,9 @@ public class JavaScriptTranspilerClass
                 break;
             case 101577: // for
                 if (length == 3 &&
-                    _doc.Chars[_pos - 3] == 'f' &&
-                    _doc.Chars[_pos - 2] == 'o' &&
-                    _doc.Chars[_pos - 1] == 'r')
+                    _doc.Bytes[_pos - 3] == 'f' &&
+                    _doc.Bytes[_pos - 2] == 'o' &&
+                    _doc.Bytes[_pos - 1] == 'r')
                 {
                     syntaxKind = SyntaxKind.ForKeywordToken;
                     flagControlKeyword = true;
@@ -1066,9 +1066,9 @@ public class JavaScriptTranspilerClass
                 break;
             case 116519: // var
                 if (length == 3 &&
-                    _doc.Chars[_pos - 3] == 'v' &&
-                    _doc.Chars[_pos - 2] == 'a' &&
-                    _doc.Chars[_pos - 1] == 'r')
+                    _doc.Bytes[_pos - 3] == 'v' &&
+                    _doc.Bytes[_pos - 2] == 'a' &&
+                    _doc.Bytes[_pos - 1] == 'r')
                 {
                     syntaxKind = SyntaxKind.VarKeywordToken;
                     break;
@@ -1076,11 +1076,11 @@ public class JavaScriptTranspilerClass
                 break;
             case 94432955: // catch
                 if (length == 5 &&
-                    _doc.Chars[_pos - 5] == 'c' &&
-                    _doc.Chars[_pos - 4] == 'a' &&
-                    _doc.Chars[_pos - 3] == 't' &&
-                    _doc.Chars[_pos - 2] == 'c' &&
-                    _doc.Chars[_pos - 1] == 'h')
+                    _doc.Bytes[_pos - 5] == 'c' &&
+                    _doc.Bytes[_pos - 4] == 'a' &&
+                    _doc.Bytes[_pos - 3] == 't' &&
+                    _doc.Bytes[_pos - 2] == 'c' &&
+                    _doc.Bytes[_pos - 1] == 'h')
                 {
                     syntaxKind = SyntaxKind.CatchKeywordToken;
                     break;
@@ -1088,12 +1088,12 @@ public class JavaScriptTranspilerClass
                 break;
             case -934396624: // return
                 if (length == 6 &&
-                    _doc.Chars[_pos - 6] == 'r' &&
-                    _doc.Chars[_pos - 5] == 'e' &&
-                    _doc.Chars[_pos - 4] == 't' &&
-                    _doc.Chars[_pos - 3] == 'u' &&
-                    _doc.Chars[_pos - 2] == 'r' &&
-                    _doc.Chars[_pos - 1] == 'n')
+                    _doc.Bytes[_pos - 6] == 'r' &&
+                    _doc.Bytes[_pos - 5] == 'e' &&
+                    _doc.Bytes[_pos - 4] == 't' &&
+                    _doc.Bytes[_pos - 3] == 'u' &&
+                    _doc.Bytes[_pos - 2] == 'r' &&
+                    _doc.Bytes[_pos - 1] == 'n')
                 {
                     syntaxKind = SyntaxKind.ReturnKeywordToken;
                     flagControlKeyword = true;
@@ -1102,12 +1102,12 @@ public class JavaScriptTranspilerClass
                 break;
             case -889473228: // switch
                 if (length == 6 &&
-                    _doc.Chars[_pos - 6] == 's' &&
-                    _doc.Chars[_pos - 5] == 'w' &&
-                    _doc.Chars[_pos - 4] == 'i' &&
-                    _doc.Chars[_pos - 3] == 't' &&
-                    _doc.Chars[_pos - 2] == 'c' &&
-                    _doc.Chars[_pos - 1] == 'h')
+                    _doc.Bytes[_pos - 6] == 's' &&
+                    _doc.Bytes[_pos - 5] == 'w' &&
+                    _doc.Bytes[_pos - 4] == 'i' &&
+                    _doc.Bytes[_pos - 3] == 't' &&
+                    _doc.Bytes[_pos - 2] == 'c' &&
+                    _doc.Bytes[_pos - 1] == 'h')
                 {
                     syntaxKind = SyntaxKind.SwitchKeywordToken;
                     flagControlKeyword = true;
@@ -1116,10 +1116,10 @@ public class JavaScriptTranspilerClass
                 break;
             case 3046192: // case
                 if (length == 4 &&
-                    _doc.Chars[_pos - 4] == 'c' &&
-                    _doc.Chars[_pos - 3] == 'a' &&
-                    _doc.Chars[_pos - 2] == 's' &&
-                    _doc.Chars[_pos - 1] == 'e')
+                    _doc.Bytes[_pos - 4] == 'c' &&
+                    _doc.Bytes[_pos - 3] == 'a' &&
+                    _doc.Bytes[_pos - 2] == 's' &&
+                    _doc.Bytes[_pos - 1] == 'e')
                 {
                     syntaxKind = SyntaxKind.CaseKeywordToken;
                     flagControlKeyword = true;
@@ -1128,11 +1128,11 @@ public class JavaScriptTranspilerClass
                 break;
             case 93127292: // async
                 if (length == 5 &&
-                    _doc.Chars[_pos - 5] == 'a' &&
-                    _doc.Chars[_pos - 4] == 's' &&
-                    _doc.Chars[_pos - 3] == 'y' &&
-                    _doc.Chars[_pos - 2] == 'n' &&
-                    _doc.Chars[_pos - 1] == 'c')
+                    _doc.Bytes[_pos - 5] == 'a' &&
+                    _doc.Bytes[_pos - 4] == 's' &&
+                    _doc.Bytes[_pos - 3] == 'y' &&
+                    _doc.Bytes[_pos - 2] == 'n' &&
+                    _doc.Bytes[_pos - 1] == 'c')
                 {
                     syntaxKind = SyntaxKind.AsyncKeywordToken;
                     break;
@@ -1140,10 +1140,10 @@ public class JavaScriptTranspilerClass
                 break;
             case 3116345: // else
                 if (length == 4 &&
-                    _doc.Chars[_pos - 4] == 'e' &&
-                    _doc.Chars[_pos - 3] == 'l' &&
-                    _doc.Chars[_pos - 2] == 's' &&
-                    _doc.Chars[_pos - 1] == 'e')
+                    _doc.Bytes[_pos - 4] == 'e' &&
+                    _doc.Bytes[_pos - 3] == 'l' &&
+                    _doc.Bytes[_pos - 2] == 's' &&
+                    _doc.Bytes[_pos - 1] == 'e')
                 {
                     syntaxKind = SyntaxKind.ElseKeywordToken;
                     flagControlKeyword = true;
@@ -1152,13 +1152,13 @@ public class JavaScriptTranspilerClass
                 break;
             case 1544803905: // default
                 if (length == 7 &&
-                    _doc.Chars[_pos - 7] == 'd' &&
-                    _doc.Chars[_pos - 6] == 'e' &&
-                    _doc.Chars[_pos - 5] == 'f' &&
-                    _doc.Chars[_pos - 4] == 'a' &&
-                    _doc.Chars[_pos - 3] == 'u' &&
-                    _doc.Chars[_pos - 2] == 'l' &&
-                    _doc.Chars[_pos - 1] == 't')
+                    _doc.Bytes[_pos - 7] == 'd' &&
+                    _doc.Bytes[_pos - 6] == 'e' &&
+                    _doc.Bytes[_pos - 5] == 'f' &&
+                    _doc.Bytes[_pos - 4] == 'a' &&
+                    _doc.Bytes[_pos - 3] == 'u' &&
+                    _doc.Bytes[_pos - 2] == 'l' &&
+                    _doc.Bytes[_pos - 1] == 't')
                 {
                     syntaxKind = SyntaxKind.DefaultKeywordToken;
                     break;
@@ -1166,11 +1166,11 @@ public class JavaScriptTranspilerClass
                 break;
             case 110339814: // throw
                 if (length == 5 &&
-                    _doc.Chars[_pos - 5] == 't' &&
-                    _doc.Chars[_pos - 4] == 'h' &&
-                    _doc.Chars[_pos - 3] == 'r' &&
-                    _doc.Chars[_pos - 2] == 'o' &&
-                    _doc.Chars[_pos - 1] == 'w')
+                    _doc.Bytes[_pos - 5] == 't' &&
+                    _doc.Bytes[_pos - 4] == 'h' &&
+                    _doc.Bytes[_pos - 3] == 'r' &&
+                    _doc.Bytes[_pos - 2] == 'o' &&
+                    _doc.Bytes[_pos - 1] == 'w')
                 {
                     syntaxKind = SyntaxKind.ThrowKeywordToken;
                     break;
@@ -1178,9 +1178,9 @@ public class JavaScriptTranspilerClass
                 break;
             case 108960: // new
                 if (length == 3 &&
-                    _doc.Chars[_pos - 3] == 'n' &&
-                    _doc.Chars[_pos - 2] == 'e' &&
-                    _doc.Chars[_pos - 1] == 'w')
+                    _doc.Bytes[_pos - 3] == 'n' &&
+                    _doc.Bytes[_pos - 2] == 'e' &&
+                    _doc.Bytes[_pos - 1] == 'w')
                 {
                     syntaxKind = SyntaxKind.NewKeywordToken;
                     break;
@@ -1188,11 +1188,11 @@ public class JavaScriptTranspilerClass
                 break;
             case 93223254: // await
                 if (length == 5 &&
-                    _doc.Chars[_pos - 5] == 'a' &&
-                    _doc.Chars[_pos - 4] == 'w' &&
-                    _doc.Chars[_pos - 3] == 'a' &&
-                    _doc.Chars[_pos - 2] == 'i' &&
-                    _doc.Chars[_pos - 1] == 't')
+                    _doc.Bytes[_pos - 5] == 'a' &&
+                    _doc.Bytes[_pos - 4] == 'w' &&
+                    _doc.Bytes[_pos - 3] == 'a' &&
+                    _doc.Bytes[_pos - 2] == 'i' &&
+                    _doc.Bytes[_pos - 1] == 't')
                 {
                     syntaxKind = SyntaxKind.AwaitKeywordToken;
                     break;
@@ -1200,11 +1200,11 @@ public class JavaScriptTranspilerClass
                 break;
             case 94742904: // class
                 if (length == 5 &&
-                    _doc.Chars[_pos - 5] == 'c' &&
-                    _doc.Chars[_pos - 4] == 'l' &&
-                    _doc.Chars[_pos - 3] == 'a' &&
-                    _doc.Chars[_pos - 2] == 's' &&
-                    _doc.Chars[_pos - 1] == 's')
+                    _doc.Bytes[_pos - 5] == 'c' &&
+                    _doc.Bytes[_pos - 4] == 'l' &&
+                    _doc.Bytes[_pos - 3] == 'a' &&
+                    _doc.Bytes[_pos - 2] == 's' &&
+                    _doc.Bytes[_pos - 1] == 's')
                 {
                     syntaxKind = SyntaxKind.ClassKeywordToken;
                     break;
@@ -1212,17 +1212,17 @@ public class JavaScriptTranspilerClass
                 break;
             case -1588406278: // constructor
                 if (length == 11 &&
-                    _doc.Chars[_pos - 11] == 'c' &&
-                    _doc.Chars[_pos - 10] == 'o' &&
-                    _doc.Chars[_pos - 9]  == 'n' &&
-                    _doc.Chars[_pos - 8]  == 's' &&
-                    _doc.Chars[_pos - 7]  == 't' &&
-                    _doc.Chars[_pos - 6]  == 'r' &&
-                    _doc.Chars[_pos - 5]  == 'u' &&
-                    _doc.Chars[_pos - 4]  == 'c' &&
-                    _doc.Chars[_pos - 3]  == 't' &&
-                    _doc.Chars[_pos - 2]  == 'o' &&
-                    _doc.Chars[_pos - 1]  == 'r')
+                    _doc.Bytes[_pos - 11] == 'c' &&
+                    _doc.Bytes[_pos - 10] == 'o' &&
+                    _doc.Bytes[_pos - 9]  == 'n' &&
+                    _doc.Bytes[_pos - 8]  == 's' &&
+                    _doc.Bytes[_pos - 7]  == 't' &&
+                    _doc.Bytes[_pos - 6]  == 'r' &&
+                    _doc.Bytes[_pos - 5]  == 'u' &&
+                    _doc.Bytes[_pos - 4]  == 'c' &&
+                    _doc.Bytes[_pos - 3]  == 't' &&
+                    _doc.Bytes[_pos - 2]  == 'o' &&
+                    _doc.Bytes[_pos - 1]  == 'r')
                 {
                     syntaxKind = SyntaxKind.ConstructorKeywordToken;
                     break;
@@ -1230,12 +1230,12 @@ public class JavaScriptTranspilerClass
                 break;
             case -1184795739: // import
                 if (length == 6 &&
-                    _doc.Chars[_pos - 6] == 'i' &&
-                    _doc.Chars[_pos - 5] == 'm' &&
-                    _doc.Chars[_pos - 4] == 'p' &&
-                    _doc.Chars[_pos - 3] == 'o' &&
-                    _doc.Chars[_pos - 2] == 'r' &&
-                    _doc.Chars[_pos - 1] == 't')
+                    _doc.Bytes[_pos - 6] == 'i' &&
+                    _doc.Bytes[_pos - 5] == 'm' &&
+                    _doc.Bytes[_pos - 4] == 'p' &&
+                    _doc.Bytes[_pos - 3] == 'o' &&
+                    _doc.Bytes[_pos - 2] == 'r' &&
+                    _doc.Bytes[_pos - 1] == 't')
                 {
                     syntaxKind = SyntaxKind.ImportKeywordToken;
                     flagControlKeyword = true;
@@ -1244,10 +1244,10 @@ public class JavaScriptTranspilerClass
                 break;
             case 3151786: // from
                 if (length == 4 &&
-                    _doc.Chars[_pos - 4] == 'f' &&
-                    _doc.Chars[_pos - 3] == 'r' &&
-                    _doc.Chars[_pos - 2] == 'o' &&
-                    _doc.Chars[_pos - 1] == 'm')
+                    _doc.Bytes[_pos - 4] == 'f' &&
+                    _doc.Bytes[_pos - 3] == 'r' &&
+                    _doc.Bytes[_pos - 2] == 'o' &&
+                    _doc.Bytes[_pos - 1] == 'm')
                 {
                     syntaxKind = SyntaxKind.FromKeywordToken;
                     flagControlKeyword = true;
@@ -1256,12 +1256,12 @@ public class JavaScriptTranspilerClass
                 break;
             case -1289153612: // export
                 if (length == 6 &&
-                    _doc.Chars[_pos - 6] == 'e' &&
-                    _doc.Chars[_pos - 5] == 'x' &&
-                    _doc.Chars[_pos - 4] == 'p' &&
-                    _doc.Chars[_pos - 3] == 'o' &&
-                    _doc.Chars[_pos - 2] == 'r' &&
-                    _doc.Chars[_pos - 1] == 't')
+                    _doc.Bytes[_pos - 6] == 'e' &&
+                    _doc.Bytes[_pos - 5] == 'x' &&
+                    _doc.Bytes[_pos - 4] == 'p' &&
+                    _doc.Bytes[_pos - 3] == 'o' &&
+                    _doc.Bytes[_pos - 2] == 'r' &&
+                    _doc.Bytes[_pos - 1] == 't')
                 {
                     syntaxKind = SyntaxKind.ExportKeywordToken;
                     break;
@@ -1269,10 +1269,10 @@ public class JavaScriptTranspilerClass
                 break;
             case 3559070: // this
                 if (length == 4 &&
-                    _doc.Chars[_pos - 4] == 't' &&
-                    _doc.Chars[_pos - 3] == 'h' &&
-                    _doc.Chars[_pos - 2] == 'i' &&
-                    _doc.Chars[_pos - 1] == 's')
+                    _doc.Bytes[_pos - 4] == 't' &&
+                    _doc.Bytes[_pos - 3] == 'h' &&
+                    _doc.Bytes[_pos - 2] == 'i' &&
+                    _doc.Bytes[_pos - 1] == 's')
                 {
                     syntaxKind = SyntaxKind.ThisKeywordToken;
                     break;
@@ -1280,11 +1280,11 @@ public class JavaScriptTranspilerClass
                 break;
             case 113101617: // while
                 if (length == 5 &&
-                    _doc.Chars[_pos - 5] == 'w' &&
-                    _doc.Chars[_pos - 4] == 'h' &&
-                    _doc.Chars[_pos - 3] == 'i' &&
-                    _doc.Chars[_pos - 2] == 'l' &&
-                    _doc.Chars[_pos - 1] == 'e')
+                    _doc.Bytes[_pos - 5] == 'w' &&
+                    _doc.Bytes[_pos - 4] == 'h' &&
+                    _doc.Bytes[_pos - 3] == 'i' &&
+                    _doc.Bytes[_pos - 2] == 'l' &&
+                    _doc.Bytes[_pos - 1] == 'e')
                 {
                     syntaxKind = SyntaxKind.WhileKeywordToken;
                     flagControlKeyword = true;
@@ -1293,11 +1293,11 @@ public class JavaScriptTranspilerClass
                 break;
             case 94001407: // break
                 if (length == 5 &&
-                    _doc.Chars[_pos - 5] == 'b' &&
-                    _doc.Chars[_pos - 4] == 'r' &&
-                    _doc.Chars[_pos - 3] == 'e' &&
-                    _doc.Chars[_pos - 2] == 'a' &&
-                    _doc.Chars[_pos - 1] == 'k')
+                    _doc.Bytes[_pos - 5] == 'b' &&
+                    _doc.Bytes[_pos - 4] == 'r' &&
+                    _doc.Bytes[_pos - 3] == 'e' &&
+                    _doc.Bytes[_pos - 2] == 'a' &&
+                    _doc.Bytes[_pos - 1] == 'k')
                 {
                     syntaxKind = SyntaxKind.BreakKeywordToken;
                     flagControlKeyword = true;
@@ -1306,14 +1306,14 @@ public class JavaScriptTranspilerClass
                 break;
             case -567202649: // continue
                 if (length == 8 &&
-                    _doc.Chars[_pos - 8] == 'c' &&
-                    _doc.Chars[_pos - 7] == 'o' &&
-                    _doc.Chars[_pos - 6] == 'n' &&
-                    _doc.Chars[_pos - 5] == 't' &&
-                    _doc.Chars[_pos - 4] == 'i' &&
-                    _doc.Chars[_pos - 3] == 'n' &&
-                    _doc.Chars[_pos - 2] == 'u' &&
-                    _doc.Chars[_pos - 1] == 'e')
+                    _doc.Bytes[_pos - 8] == 'c' &&
+                    _doc.Bytes[_pos - 7] == 'o' &&
+                    _doc.Bytes[_pos - 6] == 'n' &&
+                    _doc.Bytes[_pos - 5] == 't' &&
+                    _doc.Bytes[_pos - 4] == 'i' &&
+                    _doc.Bytes[_pos - 3] == 'n' &&
+                    _doc.Bytes[_pos - 2] == 'u' &&
+                    _doc.Bytes[_pos - 1] == 'e')
                 {
                     syntaxKind = SyntaxKind.ContinueKeywordToken;
                     flagControlKeyword = true;
@@ -1322,10 +1322,10 @@ public class JavaScriptTranspilerClass
                 break;
             case 3569038: // true
                 if (length == 4 &&
-                    _doc.Chars[_pos - 4] == 't' &&
-                    _doc.Chars[_pos - 3] == 'r' &&
-                    _doc.Chars[_pos - 2] == 'u' &&
-                    _doc.Chars[_pos - 1] == 'e')
+                    _doc.Bytes[_pos - 4] == 't' &&
+                    _doc.Bytes[_pos - 3] == 'r' &&
+                    _doc.Bytes[_pos - 2] == 'u' &&
+                    _doc.Bytes[_pos - 1] == 'e')
                 {
                     syntaxKind = SyntaxKind.TrueKeywordToken;
                     break;
@@ -1333,11 +1333,11 @@ public class JavaScriptTranspilerClass
                 break;
             case 97196323: // false
                 if (length == 5 &&
-                    _doc.Chars[_pos - 5] == 'f' &&
-                    _doc.Chars[_pos - 4] == 'a' &&
-                    _doc.Chars[_pos - 3] == 'l' &&
-                    _doc.Chars[_pos - 2] == 's' &&
-                    _doc.Chars[_pos - 1] == 'e')
+                    _doc.Bytes[_pos - 5] == 'f' &&
+                    _doc.Bytes[_pos - 4] == 'a' &&
+                    _doc.Bytes[_pos - 3] == 'l' &&
+                    _doc.Bytes[_pos - 2] == 's' &&
+                    _doc.Bytes[_pos - 1] == 'e')
                 {
                     syntaxKind = SyntaxKind.FalseKeywordToken;
                     break;
@@ -1345,10 +1345,10 @@ public class JavaScriptTranspilerClass
                 break;
             case 3392903: // null
                 if (length == 4 &&
-                    _doc.Chars[_pos - 4] == 'n' &&
-                    _doc.Chars[_pos - 3] == 'u' &&
-                    _doc.Chars[_pos - 2] == 'l' &&
-                    _doc.Chars[_pos - 1] == 'l')
+                    _doc.Bytes[_pos - 4] == 'n' &&
+                    _doc.Bytes[_pos - 3] == 'u' &&
+                    _doc.Bytes[_pos - 2] == 'l' &&
+                    _doc.Bytes[_pos - 1] == 'l')
                 {
                     syntaxKind = SyntaxKind.NullKeywordToken;
                     break;
@@ -1358,7 +1358,7 @@ public class JavaScriptTranspilerClass
                 break;
         }
 
-        if (_doc.Chars[_pos] == '(')
+        if (_doc.Bytes[_pos] == '(')
         {
             if (_previousTokenSyntaxKind == SyntaxKind.NewKeywordToken)
             {
@@ -1369,7 +1369,7 @@ public class JavaScriptTranspilerClass
                 //SyntaxHighlightByteList.SetSyntaxHighlighting(_pos - length, length, TrackedSyntaxKind.Function);
             }
         }
-        else if (_doc.Chars[_pos] == ':')
+        else if (_doc.Bytes[_pos] == ':')
         {
             //SyntaxHighlightByteList.SetSyntaxHighlighting(_pos - length, length, TrackedSyntaxKind.Member);
         }
@@ -1423,14 +1423,14 @@ public class JavaScriptTranspilerClass
 
         while (_pos < _doc.Count)
         {
-            byte b = _doc.Chars[_pos];
+            byte b = _doc.Bytes[_pos];
             if (b >= '0' && b <= '9')
             {
                 length++;
             }
             else
             {
-                if (_doc.Chars[_pos] == '.')
+                if (_doc.Bytes[_pos] == '.')
                 {
                     length++;
                 }
@@ -1451,14 +1451,14 @@ public class JavaScriptTranspilerClass
     {
         var startPosition = new Position(_indexLine, _indexChar);
         var length = 1;
-        switch (_doc.Chars[_pos])
+        switch (_doc.Bytes[_pos])
         {
             case 13 /* \r */:
                 _indexLine++;
                 _indexChar = 0;
                 if (_pos <= _doc.Count - 2)
                 {
-                    if (_doc.Chars[_pos + 1] == 10 /* \n */)
+                    if (_doc.Bytes[_pos + 1] == 10 /* \n */)
                     {
                         IncPos();
                     }
@@ -1477,7 +1477,7 @@ public class JavaScriptTranspilerClass
 
         while (_pos < _doc.Count)
         {
-            byte b = _doc.Chars[_pos];
+            byte b = _doc.Bytes[_pos];
             bool isWhiteSpace = b is 0x20 or >= 0x09 and <= 0x0D;
             if (isWhiteSpace)
             {
@@ -1488,14 +1488,14 @@ public class JavaScriptTranspilerClass
                 break;
             }
 
-            switch (_doc.Chars[_pos])
+            switch (_doc.Bytes[_pos])
             {
                 case 13 /* \r */:
                     _indexLine++;
                     _indexChar = 0;
                     if (_pos <= _doc.Count - 2)
                     {
-                        if (_doc.Chars[_pos + 1] == 10 /* \n */)
+                        if (_doc.Bytes[_pos + 1] == 10 /* \n */)
                         {
                             IncPos();
                         }
@@ -1526,7 +1526,7 @@ public class JavaScriptTranspilerClass
 
         while (_pos < _doc.Count)
         {
-            switch (_doc.Chars[_pos])
+            switch (_doc.Bytes[_pos])
             {
                 case 13 /* \r */:
                     length++;
@@ -1535,7 +1535,7 @@ public class JavaScriptTranspilerClass
                     _indexChar = 0;
                     if (_pos <= _doc.Count - 1)
                     {
-                        if (_doc.Chars[_pos] == 10 /* \n */)
+                        if (_doc.Bytes[_pos] == 10 /* \n */)
                         {
                             // I'm going to have everything length wise as though '\r\n' are just '\n'.
                             // Maybe is best to make start and end positions I'm not sure.
@@ -1578,7 +1578,7 @@ public class JavaScriptTranspilerClass
                     }
                     break;
                 default:
-                    if (_doc.Chars[_pos] == terminator)
+                    if (_doc.Bytes[_pos] == terminator)
                     {
                         length++;
                         IncPos();
@@ -1608,7 +1608,7 @@ public class JavaScriptTranspilerClass
 
         while (_pos < _doc.Count)
         {
-            switch (_doc.Chars[_pos])
+            switch (_doc.Bytes[_pos])
             {
                 case 13 /* \r */:
                     length++;
@@ -1617,7 +1617,7 @@ public class JavaScriptTranspilerClass
                     _indexChar = 0;
                     if (_pos <= _doc.Count - 1)
                     {
-                        if (_doc.Chars[_pos] == 10 /* \n */)
+                        if (_doc.Bytes[_pos] == 10 /* \n */)
                         {
                             // I'm going to have everything length wise as though '\r\n' are just '\n'.
                             // Maybe is best to make start and end positions I'm not sure.
@@ -1661,14 +1661,14 @@ public class JavaScriptTranspilerClass
 
         while (_pos < _doc.Count)
         {
-            switch (_doc.Chars[_pos])
+            switch (_doc.Bytes[_pos])
             {
                 case 42: // '*'
                     length++;
                     IncPos();
                     _indexChar++;
                     if (_pos <= _doc.Count - 1 &&
-                        _doc.Chars[_pos] == 47 /* '/' */)
+                        _doc.Bytes[_pos] == 47 /* '/' */)
                     {
                         length++;
                         IncPos();
@@ -1684,7 +1684,7 @@ public class JavaScriptTranspilerClass
                     _indexChar = 0;
                     if (_pos <= _doc.Count - 1)
                     {
-                        if (_doc.Chars[_pos] == 10 /* \n */)
+                        if (_doc.Bytes[_pos] == 10 /* \n */)
                         {
                             // I'm going to have everything length wise as though '\r\n' are just '\n'.
                             // Maybe is best to make start and end positions I'm not sure.
@@ -1715,7 +1715,7 @@ public class JavaScriptTranspilerClass
 
     private void IncPos()
     {
-        _outputFileState.Add(_doc.Chars[_pos]);
+        _outputFileState.Add(_doc.Bytes[_pos]);
         _pos++;
     }
 }

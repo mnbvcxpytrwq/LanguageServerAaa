@@ -145,7 +145,7 @@ internal static class Lsp
         if (trailingSegmentLength > 0)
         {
             // Span-based CopyTo safely manages shifting memory regions to the left (like memmove)
-            Span<byte> docSpan = javaScriptDocument.Chars.AsSpan();
+            Span<byte> docSpan = javaScriptDocument.Bytes.AsSpan();
             ReadOnlySpan<byte> trailingSegment = docSpan.Slice(trailingSegmentIndex, trailingSegmentLength);
             Span<byte> destinationSegment = docSpan.Slice(positionIndex);
 
@@ -233,17 +233,17 @@ internal static class Lsp
             // Copy the pre-split segment over to the new array
             if (positionIndex > 0)
             {
-                Array.Copy(javaScriptDocument.Chars, 0, newBuffer, 0, positionIndex);
+                Array.Copy(javaScriptDocument.Bytes, 0, newBuffer, 0, positionIndex);
             }
 
             // Copy the trailing segment over to the new array, offset by the incoming text length
             if (positionIndex < javaScriptDocument.Count)
             {
-                Array.Copy(javaScriptDocument.Chars, positionIndex, newBuffer, positionIndex + length, javaScriptDocument.Count - positionIndex);
+                Array.Copy(javaScriptDocument.Bytes, positionIndex, newBuffer, positionIndex + length, javaScriptDocument.Count - positionIndex);
             }
 
             // Swap the reference and update metadata
-            javaScriptDocument.Chars = newBuffer;
+            javaScriptDocument.Bytes = newBuffer;
             javaScriptDocument.Capacity = newCapacity;
         }
         else
@@ -252,7 +252,7 @@ internal static class Lsp
             if (positionIndex != javaScriptDocument.Count)
             {
                 // Span-based copy handles overlapping regions beautifully without buffer corruption
-                Span<byte> docSpan = javaScriptDocument.Chars.AsSpan();
+                Span<byte> docSpan = javaScriptDocument.Bytes.AsSpan();
                 ReadOnlySpan<byte> trailingSegment = docSpan.Slice(positionIndex, javaScriptDocument.Count - positionIndex);
                 Span<byte> destinationSegment = docSpan.Slice(positionIndex + length);
 
@@ -261,7 +261,7 @@ internal static class Lsp
         }
 
         // 5. Blit the incoming bytes directly into the gap (matches .set(segmentToInsert, index))
-        incomingSpan.CopyTo(javaScriptDocument.Chars.AsSpan(positionIndex, length));
+        incomingSpan.CopyTo(javaScriptDocument.Bytes.AsSpan(positionIndex, length));
 
         // 6. Finalize tracking properties
         javaScriptDocument.Count += length;
@@ -290,7 +290,7 @@ internal static class Lsp
             }
 
             // Access the internal normalized byte span
-            ReadOnlySpan<byte> normalizedSpan = new ReadOnlySpan<byte>(javaScriptDocument.Chars, 0, javaScriptDocument.Count);
+            ReadOnlySpan<byte> normalizedSpan = new ReadOnlySpan<byte>(javaScriptDocument.Bytes, 0, javaScriptDocument.Count);
             byte lineEndingKind = javaScriptDocument.LineEndingKind; // Ensure you expose/store this from open
 
             // OPTION A: If the file was natively LF (2), write directly (Zero-allocation path)
@@ -978,7 +978,7 @@ internal static class Lsp
             return null;
         }
 
-        var customEditorVerifyLspTextAgainstEditorTextResponse = new CustomEditorVerifyLspTextAgainstEditorTextResponse(customEditorVerifyLspTextAgainstEditorTextRequest.id, Encoding.UTF8.GetString(javaScriptDocument.Chars, 0, javaScriptDocument.Count));
+        var customEditorVerifyLspTextAgainstEditorTextResponse = new CustomEditorVerifyLspTextAgainstEditorTextResponse(customEditorVerifyLspTextAgainstEditorTextRequest.id, Encoding.UTF8.GetString(javaScriptDocument.Bytes, 0, javaScriptDocument.Count));
         Console.Out.WriteLine(Program.MAIN_encodeMessageObject(customEditorVerifyLspTextAgainstEditorTextResponse));
 
         return null;
