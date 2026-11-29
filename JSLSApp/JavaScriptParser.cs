@@ -958,7 +958,7 @@ public class JavaScriptParser
     /// </summary>
     public SyntaxToken Lex_IdentifierOrKeyword()
     {
-        var charIntSum = 5381;
+        var hash = 5381;
         var startPosition = new Position(_indexLine, _indexChar);
         var length = 0;
 
@@ -975,7 +975,7 @@ public class JavaScriptParser
             {
                 length++;
                 // Standard DJB2 hash formula: hash * 33 + c
-                charIntSum = ((charIntSum << 5) + charIntSum) + b;
+                hash = ((hash << 5) + hash) + b;
 
                 _pos++;
                 _indexChar++;
@@ -991,7 +991,7 @@ public class JavaScriptParser
 
         ReadOnlySpan<byte> tokenSpan = _doc.Bytes.AsSpan(_pos - length, length);
 
-        switch (charIntSum)
+        switch (hash)
         {
             case 255671116: // const
                 if (tokenSpan.SequenceEqual("const"u8))
@@ -1256,11 +1256,11 @@ public class JavaScriptParser
 
         if (_peekTokenExists)
         {
-            _peekIdentifierHash = charIntSum;
+            _peekIdentifierHash = hash;
         }
         else
         {
-            _identifierHash = charIntSum;
+            _identifierHash = hash;
         }
         return new SyntaxToken(syntaxKind, startPosition, length);
     }
