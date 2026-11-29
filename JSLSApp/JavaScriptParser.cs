@@ -72,6 +72,8 @@ public class JavaScriptParser
         return table;
     }
 
+    private Stack<ClassDeclarationNode> _classDeclarationContextStack = new();
+
     private JavaScriptDocument _doc;
     private readonly JavaScriptWorkspace _javaScriptWorkspace;
     private int _pos = 0;
@@ -295,6 +297,9 @@ public class JavaScriptParser
                 case SyntaxKind.VarKeywordToken:
                     ParseVariableDeclaration(token);
                     break;
+                case SyntaxKind.ThisKeywordToken:
+                    ParseThisKeyword(token);
+                    break;
                 case SyntaxKind.WhitespaceToken:
                     break;
             }
@@ -306,7 +311,8 @@ public class JavaScriptParser
         Program._activeParser = null;
         return new JavaScriptCompilationUnit(_functionDefinitionStartPositionList, _globalNode, _lexicalScope);
     }
-    
+
+
     private void OpenScope(SyntaxNode scopeProviderNode, int tokenLength)
     {
         ref var scope = ref scopeProviderNode.GetScope();
@@ -331,6 +337,11 @@ public class JavaScriptParser
     private void CloseScope()
     {
         if (_undoStack.Count == 0) return; // GlobalScope doesn't make a ScopeUndoEntry
+
+        if (_currentScopeProvider.SyntaxKind == SyntaxKind.ClassDeclarationNode)
+        {
+            _classDeclarationContextStack.Pop();
+        }
 
         if (_currentScope.ParentScopeProvider is not null) // GlobalScope has a null Parent
         {
@@ -437,6 +448,32 @@ public class JavaScriptParser
             {
                 _currentScope.BodyList.Add(variableDeclarationNode);
                 DeclareVariable(identifierHash, variableDeclarationNode);
+            }
+        }
+    }
+
+    private void ParseThisKeyword(SyntaxToken thisToken)
+    {
+        var token = PeekToken();
+        if (token.SyntaxKind != SyntaxKind.PeriodToken)
+            return;
+        _ = ConsumePeekToken();
+
+        var identifierToken = PeekToken();
+        if (identifierToken.SyntaxKind == SyntaxKind.IdentifierToken && _classDeclarationContextStack.Count > 0)
+        {
+            ConsumePeekToken();
+
+            var identifierHash = _identifierHash;
+            var classDeclarationContext = _classDeclarationContextStack.Peek();
+            if (!classDeclarationContext.ClassFieldDeclarationMap.ContainsKey(identifierHash))
+            {
+                var variableDeclarationNode = new VariableDeclarationNode(0, identifierToken.Length, _currentScopeProvider);
+                classDeclarationContext.ClassFieldDeclarationMap.Add(identifierHash, new ClassFieldDeclaration
+                {
+                    Links = 1,
+                    DeclarationNode = variableDeclarationNode
+                });
             }
         }
     }
@@ -675,6 +712,7 @@ public class JavaScriptParser
 
         classDeclarationNode.GetIdentifierHash() = identifierHash;
         DeclareVariable(identifierHash, classDeclarationNode);
+        _classDeclarationContextStack.Push(classDeclarationNode);
 
         ParseClassBody(classDeclarationNode);
     }

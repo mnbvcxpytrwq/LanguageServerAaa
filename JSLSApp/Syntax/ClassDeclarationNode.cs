@@ -25,4 +25,18 @@ public class ClassDeclarationNode : SyntaxNode
 
     public override ref Scope GetScope() => ref _scope;
     public override ref int GetIdentifierHash() => ref _identifierHash;
+
+    public Dictionary<int, ClassFieldDeclaration> ClassFieldDeclarationMap { get; set; } = new();
+}
+
+public struct ClassFieldDeclaration
+{
+    /// <summary>
+    /// The amount of times `this.variableName =` occurs.
+    /// 
+    /// Each time you see `this.variableName =` it is a reference,
+    /// but when seen for the first time a Declaration is made in the ClassFieldDeclarationMap.
+    /// </summary>
+    public int Links { get; set; }
+    public SyntaxNode DeclarationNode { get; set; }
 }
