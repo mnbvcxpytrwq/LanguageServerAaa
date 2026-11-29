@@ -72,33 +72,41 @@ internal static class SyntaxHelper
         {
             bool descended = false;
 
-            for (; i < scope.BodyList.Count; i++)
+            try
             {
-                SyntaxNode? child_node = scope.BodyList[i];
-                args.CurrentIndexPosition += child_node.DistanceFromPreviousNode;
 
-                if (args.TargetIndexPosition >= args.CurrentIndexPosition && args.TargetIndexPosition <= args.CurrentIndexPosition + child_node.Length)
+                for (; i < scope.BodyList.Count; i++)
                 {
-                    args.TargetNode = child_node;
-                    return;
-                }
-                else if (args.TargetIndexPosition < args.CurrentIndexPosition)
-                {
-                    return;
-                }
-                else if (args.TargetIndexPosition > args.CurrentIndexPosition)
-                {
-                    if (child_node.IsScopeProvider)
+                    SyntaxNode? child_node = scope.BodyList[i];
+                    args.CurrentIndexPosition += child_node.DistanceFromPreviousNode;
+
+                    if (args.TargetIndexPosition >= args.CurrentIndexPosition && args.TargetIndexPosition <= args.CurrentIndexPosition + child_node.Length)
                     {
-                        args.ReturnStack.Push((args.ScopeProvider, i + 1, false));
-                        args.ScopeProvider = child_node;
-                        scope = ref args.ScopeProvider.GetScope();
-                        args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheOnePriorToTheScope;
-                        i = 0;
-                        descended = true;
-                        break;
+                        args.TargetNode = child_node;
+                        return;
+                    }
+                    else if (args.TargetIndexPosition < args.CurrentIndexPosition)
+                    {
+                        return;
+                    }
+                    else if (args.TargetIndexPosition > args.CurrentIndexPosition)
+                    {
+                        if (child_node.IsScopeProvider)
+                        {
+                            args.ReturnStack.Push((args.ScopeProvider, i + 1, false));
+                            args.ScopeProvider = child_node;
+                            scope = ref args.ScopeProvider.GetScope();
+                            args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheOnePriorToTheScope;
+                            i = 0;
+                            descended = true;
+                            break;
+                        }
                     }
                 }
+            }
+            catch (Exception e)
+            {
+                throw;
             }
 
             if (!descended)

@@ -184,10 +184,17 @@ public class Program
             {
                 if (int.TryParse(str, out var positionIndex))
                 {
-                    var positionIndexOfDefinition = Lsp.DeserializeContent_Definition(positionIndex);
-                    if (positionIndexOfDefinition != -1)
+                    try
                     {
-                        server.SendAsync(clientGuid, positionIndexOfDefinition.ToString());
+                        var positionIndexOfDefinition = Lsp.DeserializeContent_Definition(positionIndex);
+                        if (positionIndexOfDefinition != -1)
+                        {
+                            server.SendAsync(clientGuid, positionIndexOfDefinition.ToString());
+                        }
+                    }
+                    catch (Exception e)
+                    {
+                        Console.WriteLine(e.ToString());
                     }
                 }
             }

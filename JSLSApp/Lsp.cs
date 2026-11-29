@@ -440,8 +440,6 @@ internal static class Lsp
                     var indexOf = declarationNode.ParentScopeProvider.GetScope().BodyList.IndexOf(declarationNode);
                     if (indexOf != -1)
                     {
-
-
                         var targetScopeProvider = declarationNode.ParentScopeProvider;
 
                         var isFirstLoop = true;
@@ -475,30 +473,16 @@ internal static class Lsp
                         // TODO: This should probably start as false (it was required to start as false in a similar but not exactly the same scenario)
                         var isNaturalHandOff = true;
 
-                        var isSidePath = false;
-
-                        // nvm I forgot to republish the app so I was super confused when the test passed but I tried it in the editor and it failed
-                        // and just I'm battling despair so seeing it fail hit deep
-                        // ^ it doesn't work in 99% of cases I'm just saying it DOES work in the unit test and that specific unit test works in the editor.
-
-
                         ref var scope = ref targetScopeProvider.GetScope();
                         // args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheOnePriorToTheScope; // 0 for global node
 
                         var i = 0;
                         while (targetScopeProvider is not null)
                         {
-                            for (; i < scope.BodyList.Count; i++) // bug reason: scope.BodyList.Count is 0 for methods
+                            for (; i < scope.BodyList.Count; i++)
                             {
                                 var childNode = scope.BodyList[i];
-                                if (args.CurrentIndexPosition < javaScriptDocument.Count)
-                                {
-                                    var distance = childNode.DistanceFromPreviousNode;
-                                    if (args.CurrentIndexPosition + distance >= javaScriptDocument.Count)
-                                        distance = javaScriptDocument.Count - args.CurrentIndexPosition;
-
-                                    args.CurrentIndexPosition += distance;
-                                }
+                                args.CurrentIndexPosition += childNode.DistanceFromPreviousNode;
                                 if (childNode.IsScopeProvider)
                                 {
                                     if (childNode != finalNodeToConsider)
@@ -507,10 +491,7 @@ internal static class Lsp
                                     }
                                     else
                                     {
-                                        if (!isSidePath) // TODO: determine side path!!!!!
-                                        {
-                                            finalNodeToConsider = args.InclusiveFinalNodeToConsiderAtEachDepth.Pop();
-                                        }
+                                        finalNodeToConsider = args.InclusiveFinalNodeToConsiderAtEachDepth.Pop();
                                     }
                                     targetScopeProvider = childNode;
                                     scope = ref targetScopeProvider.GetScope();
@@ -524,7 +505,6 @@ internal static class Lsp
                                     {
                                         args.ReturnStack.Clear(); // TODO: Don't do this just anxiety I have no reason for this line to exist?
                                         targetScopeProvider = null;
-                                        scope = default;
                                         break;
                                     }
                                 }
@@ -547,7 +527,6 @@ internal static class Lsp
                                 else
                                 {
                                     targetScopeProvider = null;
-                                    scope = default;
                                 }
                             }
                         }
