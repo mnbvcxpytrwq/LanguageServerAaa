@@ -958,32 +958,24 @@ public class JavaScriptParser
     /// </summary>
     public SyntaxToken Lex_IdentifierOrKeyword()
     {
-        // TODO: hash collisions amongst identifiers (not a keyword)?
-        //
-        // NOTE: if you change this to 5381 make sure your pre-calculated case integers match the 5381 seed formula!
-        var charIntSum = 0; // TODO: Google AI "a starting seed" // A standard starting seed for DJB2 is 5381"
+        var charIntSum = 5381;
         var startPosition = new Position(_indexLine, _indexChar);
-        
-        // TODO: if you just let it enter the loop you'd get rid of this specific line of duplicated hash logic
-        charIntSum = ((charIntSum << 5) - charIntSum) + _doc.Bytes[_pos];
-
-        var length = 1;
-        _pos++;
-        _indexChar++;
-
+        var length = 0;
 
         while (_pos < _doc.Count)
         {
             byte b = _doc.Bytes[_pos];
+
             bool isValidIdentifierChar = b is >= (byte)'0' and <= (byte)'9'
                                            or >= (byte)'A' and <= (byte)'Z'
                                            or >= (byte)'a' and <= (byte)'z'
                                            or (byte)'_';
+
             if (isValidIdentifierChar)
             {
                 length++;
                 // Standard DJB2 hash formula: hash * 33 + c
-                charIntSum = ((charIntSum << 5) - charIntSum) + _doc.Bytes[_pos];
+                charIntSum = ((charIntSum << 5) + charIntSum) + b;
 
                 _pos++;
                 _indexChar++;
@@ -1001,21 +993,21 @@ public class JavaScriptParser
 
         switch (charIntSum)
         {
-            case 94844771: // const
+            case 255671116: // const
                 if (tokenSpan.SequenceEqual("const"u8))
                 {
                     syntaxKind = SyntaxKind.ConstKeywordToken;
                     break;
                 }
                 break;
-            case 107035: // let
+            case 193498058: // let
                 if (tokenSpan.SequenceEqual("let"u8))
                 {
                     syntaxKind = SyntaxKind.LetKeywordToken;
                     break;
                 }
                 break;
-            case 1380938712: // function
+            case -735823797: // function
                 if (tokenSpan.SequenceEqual("function"u8))
                 {
                     syntaxKind = SyntaxKind.FunctionKeywordToken;
@@ -1023,7 +1015,7 @@ public class JavaScriptParser
                     break;
                 }
                 break;
-            case 3357: // if
+            case 5863476: // if
                 if (tokenSpan.SequenceEqual("if"u8))
                 {
                     syntaxKind = SyntaxKind.IfKeywordToken;
@@ -1031,14 +1023,14 @@ public class JavaScriptParser
                     break;
                 }
                 break;
-            case 115131: // try
+            case 193507204: // try
                 if (tokenSpan.SequenceEqual("try"u8))
                 {
                     syntaxKind = SyntaxKind.TryKeywordToken;
                     break;
                 }
                 break;
-            case 101577: // for
+            case 193491852: // for
                 if (tokenSpan.SequenceEqual("for"u8))
                 {
                     syntaxKind = SyntaxKind.ForKeywordToken;
@@ -1046,21 +1038,21 @@ public class JavaScriptParser
                     break;
                 }
                 break;
-            case 116519: // var
+            case 193508814: // var
                 if (tokenSpan.SequenceEqual("var"u8))
                 {
                     syntaxKind = SyntaxKind.VarKeywordToken;
                     break;
                 }
                 break;
-            case 94432955: // catch
+            case 255173992: // catch
                 if (tokenSpan.SequenceEqual("catch"u8))
                 {
                     syntaxKind = SyntaxKind.CatchKeywordToken;
                     break;
                 }
                 break;
-            case -934396624: // return
+            case 422601765: // return
                 if (tokenSpan.SequenceEqual("return"u8))
                 {
                     syntaxKind = SyntaxKind.ReturnKeywordToken;
@@ -1068,7 +1060,7 @@ public class JavaScriptParser
                     break;
                 }
                 break;
-            case -889473228: // switch
+            case 482686839: // switch
                 if (tokenSpan.SequenceEqual("switch"u8))
                 {
                     syntaxKind = SyntaxKind.SwitchKeywordToken;
@@ -1076,7 +1068,7 @@ public class JavaScriptParser
                     break;
                 }
                 break;
-            case 3046192: // case
+            case 2090140897: // case
                 if (tokenSpan.SequenceEqual("case"u8))
                 {
                     syntaxKind = SyntaxKind.CaseKeywordToken;
@@ -1084,14 +1076,14 @@ public class JavaScriptParser
                     break;
                 }
                 break;
-            case 93127292: // async
+            case 253454819: // async
                 if (tokenSpan.SequenceEqual("async"u8))
                 {
                     syntaxKind = SyntaxKind.AsyncKeywordToken;
                     break;
                 }
                 break;
-            case 3116345: // else
+            case 2090224750: // else
                 if (tokenSpan.SequenceEqual("else"u8))
                 {
                     syntaxKind = SyntaxKind.ElseKeywordToken;
@@ -1099,49 +1091,49 @@ public class JavaScriptParser
                     break;
                 }
                 break;
-            case 1544803905: // default
+            case 142955658: // default
                 if (tokenSpan.SequenceEqual("default"u8))
                 {
                     syntaxKind = SyntaxKind.DefaultKeywordToken;
                     break;
                 }
                 break;
-            case 110339814: // throw
+            case 275584441: // throw
                 if (tokenSpan.SequenceEqual("throw"u8))
                 {
                     syntaxKind = SyntaxKind.ThrowKeywordToken;
                     break;
                 }
                 break;
-            case 108960: // new
+            case 193500239: // new
                 if (tokenSpan.SequenceEqual("new"u8))
                 {
                     syntaxKind = SyntaxKind.NewKeywordToken;
                     break;
                 }
                 break;
-            case 93223254: // await
+            case 253572283: // await
                 if (tokenSpan.SequenceEqual("await"u8))
                 {
                     syntaxKind = SyntaxKind.AwaitKeywordToken;
                     break;
                 }
                 break;
-            case 94742904: // class
+            case 255549147: // class
                 if (tokenSpan.SequenceEqual("class"u8))
                 {
                     syntaxKind = SyntaxKind.ClassKeywordToken;
                     break;
                 }
                 break;
-            case -1588406278: // constructor
+            case 1638995115: // constructor
                 if (tokenSpan.SequenceEqual("constructor"u8))
                 {
                     syntaxKind = SyntaxKind.ConstructorKeywordToken;
                     break;
                 }
                 break;
-            case -1184795739: // import
+            case 79720320: // import
                 if (tokenSpan.SequenceEqual("import"u8))
                 {
                     syntaxKind = SyntaxKind.ImportKeywordToken;
@@ -1149,7 +1141,7 @@ public class JavaScriptParser
                     break;
                 }
                 break;
-            case 3151786: // from
+            case 2090267097: // from
                 if (tokenSpan.SequenceEqual("from"u8))
                 {
                     syntaxKind = SyntaxKind.FromKeywordToken;
@@ -1157,21 +1149,21 @@ public class JavaScriptParser
                     break;
                 }
                 break;
-            case -1289153612: // export
+            case -63776121: // export
                 if (tokenSpan.SequenceEqual("export"u8))
                 {
                     syntaxKind = SyntaxKind.ExportKeywordToken;
                     break;
                 }
                 break;
-            case 3559070: // this
+            case 2090759133: // this
                 if (tokenSpan.SequenceEqual("this"u8))
                 {
                     syntaxKind = SyntaxKind.ThisKeywordToken;
                     break;
                 }
                 break;
-            case 113101617: // while
+            case 279132286: // while
                 if (tokenSpan.SequenceEqual("while"u8))
                 {
                     syntaxKind = SyntaxKind.WhileKeywordToken;
@@ -1179,7 +1171,7 @@ public class JavaScriptParser
                     break;
                 }
                 break;
-            case 94001407: // break
+            case 254582602: // break
                 if (tokenSpan.SequenceEqual("break"u8))
                 {
                     syntaxKind = SyntaxKind.BreakKeywordToken;
@@ -1187,7 +1179,7 @@ public class JavaScriptParser
                     break;
                 }
                 break;
-            case -567202649: // continue
+            case 1118763914: // continue
                 if (tokenSpan.SequenceEqual("continue"u8))
                 {
                     syntaxKind = SyntaxKind.ContinueKeywordToken;
@@ -1195,21 +1187,21 @@ public class JavaScriptParser
                     break;
                 }
                 break;
-            case 3569038: // true
+            case 2090770405: // true
                 if (tokenSpan.SequenceEqual("true"u8))
                 {
                     syntaxKind = SyntaxKind.TrueKeywordToken;
                     break;
                 }
                 break;
-            case 97196323: // false
+            case 258723568: // false
                 if (tokenSpan.SequenceEqual("false"u8))
                 {
                     syntaxKind = SyntaxKind.FalseKeywordToken;
                     break;
                 }
                 break;
-            case 3392903: // null
+            case 2090557760: // null
                 if (tokenSpan.SequenceEqual("null"u8))
                 {
                     syntaxKind = SyntaxKind.NullKeywordToken;
