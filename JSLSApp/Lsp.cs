@@ -481,11 +481,13 @@ internal static class Lsp
                         // and just I'm battling despair so seeing it fail hit deep
                         // ^ it doesn't work in 99% of cases I'm just saying it DOES work in the unit test and that specific unit test works in the editor.
 
+
+                        ref var scope = ref targetScopeProvider.GetScope();
+                        // args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheOnePriorToTheScope; // 0 for global node
+
                         var i = 0;
                         while (targetScopeProvider is not null)
                         {
-                            ref var scope = ref targetScopeProvider.GetScope();
-                            args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheOnePriorToTheScope;
                             for (; i < scope.BodyList.Count; i++) // bug reason: scope.BodyList.Count is 0 for methods
                             {
                                 var childNode = scope.BodyList[i];
@@ -511,6 +513,8 @@ internal static class Lsp
                                         }
                                     }
                                     targetScopeProvider = childNode;
+                                    scope = ref targetScopeProvider.GetScope();
+                                    args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheOnePriorToTheScope;
                                     isNaturalHandOff = true;
                                     break;
                                 }
@@ -520,6 +524,7 @@ internal static class Lsp
                                     {
                                         args.ReturnStack.Clear(); // TODO: Don't do this just anxiety I have no reason for this line to exist?
                                         targetScopeProvider = null;
+                                        scope = default;
                                         break;
                                     }
                                 }
@@ -536,11 +541,13 @@ internal static class Lsp
                                     args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheLastOnePriorToScopeEnding;
                                     var returnEntry = args.ReturnStack.Pop();
                                     targetScopeProvider = returnEntry.ScopeProvider;
+                                    scope = ref targetScopeProvider.GetScope();
                                     i = returnEntry.ChildIndexOfScopeProviderAmongItsSiblings + 1;
                                 }
                                 else
                                 {
                                     targetScopeProvider = null;
+                                    scope = default;
                                 }
                             }
                         }
