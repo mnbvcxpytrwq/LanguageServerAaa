@@ -1505,62 +1505,67 @@ public class JavaScriptParser
         _seenLineEnd_flagForStringsAndComments = false;
 
         var startPosition = new Position(_indexLine, _indexChar);
-        var length = 2;
+        int tokenStartPos = _pos;
+
+        // Skip opening "/*"
         _pos += 2;
         _indexChar += 2;
 
-        while (_pos < _doc.Count)
+        ReadOnlySpan<byte> bytes = _doc.Bytes.AsSpan(0, _doc.Count);
+
+        while (_pos < bytes.Length)
         {
-            switch (_doc.Bytes[_pos])
+            // SIMD scan: jumps 32 bytes at a time to the next '*', '\n', or '\r'
+            int offset = bytes.Slice(_pos).IndexOfAny((byte)'*', (byte)'\n', (byte)'\r');
+
+            // Unterminated multi-line comment (reached EOF)
+            if (offset == -1)
             {
-                case 42: // '*'
-                    length++;
-                    _pos++;
-                    _indexChar++;
-                    if (_pos <= _doc.Count - 1 &&
-                        _doc.Bytes[_pos] == 47 /* '/' */)
-                    {
-                        length++;
-                        _pos++;
-                        _indexChar++;
-                        goto functionEnding;
-                    }
-                    break;
-                case 13: // '\r'
-                    _seenLineEnd_flagForStringsAndComments = true;
-                    length++;
-                    _pos++;
-                    _indexLine++;
-                    _indexChar = 0;
-                    if (_pos <= _doc.Count - 1)
-                    {
-                        if (_doc.Bytes[_pos] == 10 /* \n */)
-                        {
-                            // I'm going to have everything length wise as though '\r\n' are just '\n'.
-                            // Maybe is best to make start and end positions I'm not sure.
-                            // Either way my goal right now is to get the 'function' "keyword" appearing in text to not result in lsp saying a function definition exists there.
-                            _pos++;
-                        }
-                    }
-                    break;
-                case 10 /* \n */:
-                    _seenLineEnd_flagForStringsAndComments = true;
-                    length++;
-                    _pos++;
-                    _indexLine++;
-                    _indexChar = 0;
-                    break;
-                default:
-                    length++;
+                int remaining = bytes.Length - _pos;
+                _pos = bytes.Length;
+                _indexChar += remaining;
+                break;
+            }
+
+            // Advance past all regular characters before the matched byte
+            _pos += offset;
+            _indexChar += offset;
+
+            byte matched = bytes[_pos];
+            if (matched == (byte)'*')
+            {
+                _pos++;
+                _indexChar++;
+                if (_pos < bytes.Length && bytes[_pos] == (byte)'/')
+                {
                     _pos++;
                     _indexChar++;
                     break;
+                }
+            }
+            else if (matched == (byte)'\n')
+            {
+                _seenLineEnd_flagForStringsAndComments = true;
+                _pos++;
+                _indexLine++;
+                _indexChar = 0;
+            }
+            else // matched == (byte)'\r'
+            {
+                _seenLineEnd_flagForStringsAndComments = true;
+                _pos++;
+                if (_pos < bytes.Length && bytes[_pos] == (byte)'\n')
+                {
+                    _pos++;
+                }
+                _indexLine++;
+                _indexChar = 0;
             }
         }
 
-        functionEnding:
-        SyntaxHighlightByteList.SetSyntaxHighlighting(_pos - length, length, TrackedSyntaxKind.Comment);
-        return new SyntaxToken(SyntaxKind.MultiLineCommentToken, startPosition, length, _pos - length);
+        int length = _pos - tokenStartPos;
+        SyntaxHighlightByteList.SetSyntaxHighlighting(tokenStartPos, length, TrackedSyntaxKind.Comment);
+        return new SyntaxToken(SyntaxKind.MultiLineCommentToken, startPosition, length, tokenStartPos);
     }
 }
 
