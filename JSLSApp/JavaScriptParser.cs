@@ -1,5 +1,6 @@
 ﻿using JSLSApp.LspTypes;
 using JSLSApp.Syntax;
+using System.Buffers;
 
 namespace JSLSApp;
 
@@ -20,6 +21,10 @@ public struct ScopeUndoEntry
 /// </summary>
 public class JavaScriptParser
 {
+    private static readonly SearchValues<byte> s_singleQuoteSearch = SearchValues.Create([(byte)'\'', (byte)'\\', (byte)'\n', (byte)'\r']);
+    private static readonly SearchValues<byte> s_doubleQuoteSearch = SearchValues.Create([(byte)'"', (byte)'\\', (byte)'\n', (byte)'\r']);
+    private static readonly SearchValues<byte> s_backtickSearch = SearchValues.Create([(byte)'`', (byte)'\\', (byte)'\n', (byte)'\r']);
+
     private JavaScriptDocument _doc;
     private readonly JavaScriptWorkspace _javaScriptWorkspace;
     private int _pos = 0;
@@ -1374,82 +1379,119 @@ public class JavaScriptParser
         _seenLineEnd_flagForStringsAndComments = false;
 
         var startPosition = new Position(_indexLine, _indexChar);
-        var length = 1;
+        int tokenStartPos = _pos;
+
+        // Skip opening quote
         _pos++;
         _indexChar++;
 
-        while (_pos < _doc.Count)
+        byte terminatorByte = (byte)terminator;
+        SearchValues<byte> searchValues = terminator switch
         {
-            switch (_doc.Bytes[_pos])
+            '\'' => s_singleQuoteSearch,
+            '"' => s_doubleQuoteSearch,
+            _ => s_backtickSearch
+        };
+
+        ReadOnlySpan<byte> bytes = _doc.Bytes.AsSpan(0, _doc.Count);
+
+        while (_pos < bytes.Length)
+        {
+            // SIMD scan: jumps 32 bytes at a time to the next quote, '\', '\n', or '\r'
+            int offset = bytes.Slice(_pos).IndexOfAny(searchValues);
+
+            // Unterminated string (reached EOF)
+            if (offset == -1)
             {
-                case 13 /* \r */:
-                    length++;
-                    _pos++;
-                    _indexLine++;
-                    _indexChar = 0;
-                    if (_pos <= _doc.Count - 1)
+                int remaining = bytes.Length - _pos;
+                _pos = bytes.Length;
+                _indexChar += remaining;
+                break;
+            }
+
+            // Advance past all regular characters before the matched byte
+            _pos += offset;
+            _indexChar += offset;
+
+            byte matched = bytes[_pos];
+            if (matched == terminatorByte)
+            {
+                _pos++;
+                _indexChar++;
+                break;
+            }
+            else if (matched == (byte)'\\')
+            {
+                // Skip backslash and escaped character
+                _pos++;
+                _indexChar++;
+                if (_pos < bytes.Length)
+                {
+                    // Keep line/char tracking accurate if an escaped newline (line continuation) occurs
+                    if (bytes[_pos] == (byte)'\n')
                     {
-                        if (_doc.Bytes[_pos] == 10 /* \n */)
+                        _seenLineEnd_flagForStringsAndComments = true;
+                        _pos++;
+                        _indexLine++;
+                        _indexChar = 0;
+                    }
+                    else if (bytes[_pos] == (byte)'\r')
+                    {
+                        _seenLineEnd_flagForStringsAndComments = true;
+                        _pos++;
+                        if (_pos < bytes.Length && bytes[_pos] == (byte)'\n')
                         {
-                            // I'm going to have everything length wise as though '\r\n' are just '\n'.
-                            // Maybe is best to make start and end positions I'm not sure.
-                            // Either way my goal right now is to get the 'function' "keyword" appearing in text to not result in lsp saying a function definition exists there.
                             _pos++;
                         }
-                    }
-                    if (terminator == '`')
-                    {
-                        _seenLineEnd_flagForStringsAndComments = true;
-                        break;
+                        _indexLine++;
+                        _indexChar = 0;
                     }
                     else
                     {
-                        goto functionEnding;
-                    }
-                case 10 /* \n */:
-                    length++;
-                    _pos++;
-                    _indexLine++;
-                    _indexChar = 0;
-                    if (terminator == '`')
-                    {
-                        _seenLineEnd_flagForStringsAndComments = true;
-                        break;
-                    }
-                    else
-                    {
-                        goto functionEnding;
-                    }
-                case 92: // '\'
-                    length++;
-                    _pos++;
-                    _indexChar++;
-                    if (_pos <= _doc.Count - 1)
-                    {
-                        length++;
                         _pos++;
                         _indexChar++;
                     }
+                }
+            }
+            else if (matched == (byte)'\n')
+            {
+                _pos++;
+                _indexLine++;
+                _indexChar = 0;
+                if (terminator == '`')
+                {
+                    _seenLineEnd_flagForStringsAndComments = true;
+                }
+                else
+                {
                     break;
-                default:
-                    if (_doc.Bytes[_pos] == terminator)
-                    {
-                        length++;
-                        _pos++;
-                        _indexChar++;
-                        goto functionEnding;
-                    }
-                    length++;
+                }
+            }
+            else // matched == (byte)'\r'
+            {
+                _pos++;
+                if (_pos < bytes.Length && bytes[_pos] == (byte)'\n')
+                {
                     _pos++;
-                    _indexChar++;
+                }
+                _indexLine++;
+                _indexChar = 0;
+                if (terminator == '`')
+                {
+                    _seenLineEnd_flagForStringsAndComments = true;
+                }
+                else
+                {
                     break;
+                }
             }
         }
 
-        functionEnding:
-        SyntaxHighlightByteList.SetSyntaxHighlighting(_pos - length, length, TrackedSyntaxKind.String);
-        return new SyntaxToken(SyntaxKind.StringToken, startPosition, length, _pos - length);
+        int length = _pos - tokenStartPos;
+        SyntaxHighlightByteList.SetSyntaxHighlighting(tokenStartPos, length, TrackedSyntaxKind.String);
+        return new SyntaxToken(SyntaxKind.StringToken, startPosition, length, tokenStartPos);
     }
+
 
     public SyntaxToken Lex_SingleLineComment()
     {
