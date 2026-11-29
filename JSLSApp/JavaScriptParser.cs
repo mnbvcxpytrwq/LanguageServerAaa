@@ -1454,46 +1454,46 @@ public class JavaScriptParser
     public SyntaxToken Lex_SingleLineComment()
     {
         var startPosition = new Position(_indexLine, _indexChar);
-        var length = 2;
+        int tokenStartPos = _pos;
+
+        // Skip opening "//"
         _pos += 2;
         _indexChar += 2;
 
-        while (_pos < _doc.Count)
+        ReadOnlySpan<byte> remaining = _doc.Bytes.AsSpan(_pos, _doc.Count - _pos);
+
+        // Single SIMD scan: jumps 32 bytes at a time straight to the next '\n' or '\r'
+        int offset = remaining.IndexOfAny((byte)'\n', (byte)'\r');
+
+        if (offset == -1)
         {
-            switch (_doc.Bytes[_pos])
+            // Single-line comment reaches EOF with no trailing newline
+            _pos = _doc.Count;
+            _indexChar += remaining.Length;
+        }
+        else
+        {
+            _pos += offset;
+
+            if (_doc.Bytes[_pos] == (byte)'\r')
             {
-                case 13 /* \r */:
-                    length++;
+                _pos++;
+                if (_pos < _doc.Count && _doc.Bytes[_pos] == (byte)'\n')
+                {
                     _pos++;
-                    _indexLine++;
-                    _indexChar = 0;
-                    if (_pos <= _doc.Count - 1)
-                    {
-                        if (_doc.Bytes[_pos] == 10 /* \n */)
-                        {
-                            // I'm going to have everything length wise as though '\r\n' are just '\n'.
-                            // Maybe is best to make start and end positions I'm not sure.
-                            // Either way my goal right now is to get the 'function' "keyword" appearing in text to not result in lsp saying a function definition exists there.
-                            _pos++;
-                        }
-                    }
-                    goto functionEnding;
-                case 10 /* \n */:
-                    length++;
-                    _pos++;
-                    _indexLine++;
-                    _indexChar = 0;
-                    goto functionEnding;
-                default:
-                    length++;
-                    _pos++;
-                    _indexChar++;
-                    break;
+                }
             }
+            else // '\n'
+            {
+                _pos++;
+            }
+
+            _indexLine++;
+            _indexChar = 0;
         }
 
-        functionEnding:
-        SyntaxHighlightByteList.SetSyntaxHighlighting(_pos - length, length, TrackedSyntaxKind.Comment);
+        int length = _pos - tokenStartPos;
+        SyntaxHighlightByteList.SetSyntaxHighlighting(tokenStartPos, length, TrackedSyntaxKind.Comment);
         return new SyntaxToken(SyntaxKind.SingleLineCommentToken, startPosition, length);
     }
 
