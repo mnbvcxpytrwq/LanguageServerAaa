@@ -486,7 +486,7 @@ internal static class Lsp
                         {
                             ref var scope = ref targetScopeProvider.GetScope();
                             args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheOnePriorToTheScope;
-                            for (; i < scope.BodyList.Count; i++)
+                            for (; i < scope.BodyList.Count; i++) // bug reason: scope.BodyList.Count is 0 for methods
                             {
                                 var childNode = scope.BodyList[i];
                                 if (args.CurrentIndexPosition < javaScriptDocument.Count)
@@ -495,10 +495,7 @@ internal static class Lsp
                                     if (args.CurrentIndexPosition + distance >= javaScriptDocument.Count)
                                         distance = javaScriptDocument.Count - args.CurrentIndexPosition;
 
-                                    for (var j = 0; j < distance; j++)
-                                    {
-                                        args.CurrentIndexPosition++;
-                                    }
+                                    args.CurrentIndexPosition += distance;
                                 }
                                 if (childNode.IsScopeProvider)
                                 {
