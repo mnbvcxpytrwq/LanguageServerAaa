@@ -73,4 +73,5 @@ public enum SyntaxKind
     PoundToken,
     AtToken,
     BangToken,
+    SlashToken,
 }

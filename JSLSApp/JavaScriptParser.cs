@@ -40,6 +40,37 @@ public class JavaScriptParser
         return table;
     }
 
+    private static readonly SyntaxKind[] s_singleCharTokenKinds = CreateSingleCharTokenTable();
+
+    private static SyntaxKind[] CreateSingleCharTokenTable()
+    {
+        var table = new SyntaxKind[256];
+        table['('] = SyntaxKind.OpenParenthesisToken;
+        table[')'] = SyntaxKind.CloseParenthesisToken;
+        table['{'] = SyntaxKind.OpenBraceToken;
+        table['}'] = SyntaxKind.CloseBraceToken;
+        table['['] = SyntaxKind.OpenSquareToken;
+        table[']'] = SyntaxKind.CloseSquareToken;
+        table['='] = SyntaxKind.EqualsToken;
+        table[','] = SyntaxKind.CommaToken;
+        table[';'] = SyntaxKind.SemicolonToken;
+        table['<'] = SyntaxKind.OpenAngleToken;
+        table['>'] = SyntaxKind.CloseAngleToken;
+        table['&'] = SyntaxKind.AmpersandToken;
+        table['.'] = SyntaxKind.PeriodToken;
+        table['|'] = SyntaxKind.PipeToken;
+        table[':'] = SyntaxKind.ColonToken;
+        table['+'] = SyntaxKind.PlusToken;
+        table['-'] = SyntaxKind.MinusToken;
+        table['*'] = SyntaxKind.StarToken;
+        table['^'] = SyntaxKind.CaretToken;
+        table['%'] = SyntaxKind.PercentToken;
+        table['$'] = SyntaxKind.DollarSignToken;
+        table['#'] = SyntaxKind.PoundToken;
+        table['@'] = SyntaxKind.AtToken;
+        table['!'] = SyntaxKind.BangToken;
+        return table;
+    }
 
     private JavaScriptDocument _doc;
     private readonly JavaScriptWorkspace _javaScriptWorkspace;
@@ -699,276 +730,68 @@ public class JavaScriptParser
     /// </summary>
     public SyntaxToken Lex()
     {
-        while (_pos < _doc.Count)
+        ReadOnlySpan<byte> bytes = _doc.Bytes.AsSpan(0, _doc.Count);
+        SyntaxKind[] singleCharKinds = s_singleCharTokenKinds;
+
+        while (_pos < bytes.Length)
         {
-            // TODO: various multicharacter tokens
-            switch (_doc.Bytes[_pos])
+            byte b = bytes[_pos];
+
+            // 1. Fast O(1) lookup for all 24 single-character punctuation/operator tokens
+            SyntaxKind singleKind = singleCharKinds[b];
+            if (singleKind != SyntaxKind.None)
             {
-                case 97: // 'a'
-                case 98: // 'b'
-                case 99: // 'c'
-                case 100: // 'd'
-                case 101: // 'e'
-                case 102: // 'f'
-                case 103: // 'g'
-                case 104: // 'h'
-                case 105: // 'i'
-                case 106: // 'j'
-                case 107: // 'k'
-                case 108: // 'l'
-                case 109: // 'm'
-                case 110: // 'n'
-                case 111: // 'o'
-                case 112: // 'p'
-                case 113: // 'q'
-                case 114: // 'r'
-                case 115: // 's'
-                case 116: // 't'
-                case 117: // 'u'
-                case 118: // 'v'
-                case 119: // 'w'
-                case 120: // 'x'
-                case 121: // 'y'
-                case 122: // 'z'
-                case 65: // 'A'
-                case 66: // 'B'
-                case 67: // 'C'
-                case 68: // 'D'
-                case 69: // 'E'
-                case 70: // 'F'
-                case 71: // 'G'
-                case 72: // 'H'
-                case 73: // 'I'
-                case 74: // 'J'
-                case 75: // 'K'
-                case 76: // 'L'
-                case 77: // 'M'
-                case 78: // 'N'
-                case 79: // 'O'
-                case 80: // 'P'
-                case 81: // 'Q'
-                case 82: // 'R'
-                case 83: // 'S'
-                case 84: // 'T'
-                case 85: // 'U'
-                case 86: // 'V'
-                case 87: // 'W'
-                case 88: // 'X'
-                case 89: // 'Y'
-                case 90: // 'Z'
-                case 95: // '_'
+                var startPosition = new Position(_indexLine, _indexChar);
+                _pos++;
+                _indexChar++;
+                return new SyntaxToken(singleKind, startPosition, 1);
+            }
+
+            // 2. Multi-character token starters
+            switch (b)
+            {
+                case >= (byte)'a' and <= (byte)'z':
+                case >= (byte)'A' and <= (byte)'Z':
+                case (byte)'_':
                     return Lex_IdentifierOrKeyword();
-                case 48: // '0'
-                case 49: // '1'
-                case 50: // '2'
-                case 51: // '3'
-                case 52: // '4'
-                case 53: // '5'
-                case 54: // '6'
-                case 55: // '7'
-                case 56: // '8'
-                case 57: // '9'
+
+                case >= (byte)'0' and <= (byte)'9':
                     return Lex_Number();
-                case 32: // ' ' (space)
-                case 9: // '\t' (tab)
-                case 13: // '\r' (carriage return)
-                case 10: // '\n' (line feed / newline)
+
+                case (byte)' ':
+                case (byte)'\t':
+                case (byte)'\r':
+                case (byte)'\n':
                     return Lex_Whitespace();
-                case 47: // '/'
-                    if (_pos <= _doc.Count - 2)
+
+                case (byte)'/':
+                    if (_pos + 1 < bytes.Length)
                     {
-                        if (_doc.Bytes[_pos + 1] == 47 /* '/' */)
-                        {
+                        byte next = bytes[_pos + 1];
+                        if (next == (byte)'/')
                             return Lex_SingleLineComment();
-                        }
-                        else if (_doc.Bytes[_pos + 1] == 42 /* '*' */)
-                        {
+                        if (next == (byte)'*')
                             return Lex_MultiLineComment();
-                        }
                     }
-                    break;
-                case 34: // '"'
-                    return Lex_String('\"');
-                case 39: // '\''
+                    // Standalone '/' (division operator) — prevents infinite loop
+                    var slashPos = new Position(_indexLine, _indexChar);
+                    _pos++;
+                    _indexChar++;
+                    return new SyntaxToken(SyntaxKind.SlashToken, slashPos, 1); // Or your division SyntaxKind
+
+                case (byte)'"':
+                    return Lex_String('"');
+                case (byte)'\'':
                     return Lex_String('\'');
-                case 96: // '`'
+                case (byte)'`':
                     return Lex_String('`');
-                case 40: // '('
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.OpenParenthesisToken, startPosition, 1);
-                    }
-                case 41: // ')'
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.CloseParenthesisToken, startPosition, 1);
-                    }
-                case 123: // '{'
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.OpenBraceToken, startPosition, 1);
-                    }
-                case 125: // '}'
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.CloseBraceToken, startPosition, 1);
-                    }
-                case 91: // '['
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.OpenSquareToken, startPosition, 1);
-                    }
-                case 93: // ']'
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.CloseSquareToken, startPosition, 1);
-                    }
-                case 61: // '='
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.EqualsToken, startPosition, 1);
-                    }
-                case 44: // ','
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.CommaToken, startPosition, 1);
-                    }
-                case 59: // ';'
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.SemicolonToken, startPosition, 1);
-                    }
-                case 60: // '<'
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.OpenAngleToken, startPosition, 1);
-                    }
-                case 62: // '>'
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.CloseAngleToken, startPosition, 1);
-                    }
-                case 38: // '&'
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.AmpersandToken, startPosition, 1);
-                    }
-                case 46: // '.'
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.PeriodToken, startPosition, 1);
-                    }
-                case 124: // '|'
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.PipeToken, startPosition, 1);
-                    }
-                case 58: // ':'
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.ColonToken, startPosition, 1);
-                    }
-                case 43: // '+'
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.PlusToken, startPosition, 1);
-                    }
-                case 45: // '-'
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.MinusToken, startPosition, 1);
-                    }
-                case 42: // '*'
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.StarToken, startPosition, 1);
-                    }
-                case 94: // '^'
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.CaretToken, startPosition, 1);
-                    }
-                case 37: // '%'
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.PercentToken, startPosition, 1);
-                    }
-                case 36: // '$'
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.DollarSignToken, startPosition, 1);
-                    }
-                case 35: // '#'
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.PoundToken, startPosition, 1);
-                    }
-                case 64: // '@'
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.AtToken, startPosition, 1);
-                    }
-                case 33: // '!'
-                    {
-                        _pos++;
-                        var startPosition = new Position(_indexLine, _indexChar);
-                        _indexChar++;
-                        return new SyntaxToken(SyntaxKind.BangToken, startPosition, 1);
-                    }
+
                 default:
-                    // TODO: multibyte characters
+                    // Unknown or multi-byte UTF-8 character
                     _pos++;
                     _indexChar++;
                     break;
             }
-
-            _pos++;
         }
 
         return new SyntaxToken(SyntaxKind.EndOfFileToken, new Position(_indexLine, _indexChar), 0);
